@@ -1,115 +1,617 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>НОВОГОДНИЙ ЗАМЕС 🎄</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-:root{color-scheme:dark;--bg:#101116;--card:#1b1d25;--gold:#ffd36a;--red:#b72b3b;--green:#32b768}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#35202a,#101116 55%);color:#fff;font:16px system-ui,-apple-system,sans-serif;min-height:100vh;padding:18px}
-main{max-width:680px;margin:auto}.brand{text-align:center;font-size:clamp(25px,6vw,40px);font-weight:900;color:var(--gold);margin:12px 0 4px}.sub{text-align:center;color:#c5c5ce;margin-bottom:22px}
-.panel{background:var(--card);border:1px solid #383b47;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 28px #0004}
-input,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #555968;width:100%;margin:6px 0;background:#11131a;color:white}
-button{background:linear-gradient(135deg,#a51f35,#d94b4b);border:0;font-weight:800;cursor:pointer}button:disabled{opacity:.45}button.secondary{background:#343743}button.gold{background:linear-gradient(135deg,#b77b13,#f5c64c);color:#211708}
-.hidden{display:none!important}.players{display:flex;flex-wrap:wrap;gap:8px}.pill{background:#30333e;padding:8px 12px;border-radius:30px}.question{font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;margin:12px 0 20px}.answers{display:grid;grid-template-columns:1fr;gap:10px}.answer{background:#292c36;text-align:left;border:1px solid #505361;padding:15px}.answer.chosen{outline:3px solid var(--gold)}.meta{color:#c3c4ce}.big{font-size:24px;font-weight:900;color:var(--gold)}.notice{color:#f5d77a;min-height:24px}.rank{display:flex;justify-content:space-between;border-bottom:1px solid #41434d;padding:10px 0}.tiny{font-size:12px;color:#a8aab5;line-height:1.4}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
-</style></head>
-<body><main>
-<div class="brand">🎄 НОВОГОДНИЙ ЗАМЕС 🎉</div><div class="sub">Вечеринка • квиз 18+ • до 10 игроков</div>
+:root {
+  color-scheme: dark;
+  --bg: #101116;
+  --card: #1b1d25;
+  --gold: #ffd36a;
+  --red: #b72b3b;
+  --green: #32b768;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #35202a, #101116 55%);
+  color: #fff;
+  font: 16px system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  padding: 18px;
+}
+main { max-width: 680px; margin: auto; }
+.brand {
+  text-align: center;
+  font-size: clamp(25px, 6vw, 40px);
+  font-weight: 900;
+  color: var(--gold);
+  margin: 12px 0 4px;
+}
+.sub { text-align: center; color: #c5c5ce; margin-bottom: 22px; }
+.panel {
+  background: var(--card);
+  border: 1px solid #383b47;
+  border-radius: 20px;
+  padding: 18px;
+  margin: 12px 0;
+  box-shadow: 0 12px 28px #0004;
+}
+input, button {
+  font: inherit;
+  border-radius: 12px;
+  padding: 13px;
+  border: 1px solid #555968;
+  width: 100%;
+  margin: 6px 0;
+  background: #11131a;
+  color: white;
+}
+button {
+  background: linear-gradient(135deg, #a51f35, #d94b4b);
+  border: 0;
+  font-weight: 800;
+  cursor: pointer;
+}
+button:disabled { opacity: .45; }
+button.secondary { background: #343743; }
+button.gold {
+  background: linear-gradient(135deg, #b77b13, #f5c64c);
+  color: #211708;
+}
+.hidden { display: none !important; }
+.players { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { background: #30333e; padding: 8px 12px; border-radius: 30px; }
+.question {
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 12px 0 20px;
+}
+.answers { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.answer {
+  background: #292c36;
+  text-align: left;
+  border: 1px solid #505361;
+  padding: 15px;
+}
+.answer.chosen { outline: 3px solid var(--gold); }
+.meta { color: #c3c4ce; }
+.big { font-size: 24px; font-weight: 900; color: var(--gold); }
+.notice { color: #f5d77a; min-height: 24px; }
+.rank {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #41434d;
+  padding: 10px 0;
+}
+.tiny { font-size: 12px; color: #a8aab5; line-height: 1.4; }
+.topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.explanation {
+  border: 1px solid #32b768;
+  background: #202d25;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.correct { color: #70d99a; font-size: 20px; font-weight: 900; }
+</style>
+</head>
+
+<body>
+<main>
+<div class="brand">🎄 НОВОГОДНИЙ ЗАМЕС 🎉</div>
+<div class="sub">Вечеринка • квиз 18+ • до 10 игроков</div>
+
 <section id="join" class="panel">
-<h2>Врываемся в игру</h2><p class="meta">Введи свой ник. Первый участник станет организатором 👑</p>
-<input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
-<button id="joinBtn">Присоединиться</button><div id="joinMsg" class="notice"></div>
+  <h2>Врываемся в игру</h2>
+  <p class="meta">Введи свой ник. Первый участник станет организатором 👑</p>
+  <input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
+  <button id="joinBtn">Присоединиться</button>
+  <div id="joinMsg" class="notice"></div>
 </section>
-<section id="lobby" class="panel hidden"><div class="topline"><h2>🥂 Игроки в сборе</h2><span id="count" class="big">0/10</span></div>
-<div id="role" class="notice"></div><div id="playerList" class="players"></div><p class="meta">Когда все готовы — организатор запускает игру. Можно начать и раньше.</p>
-<button id="startBtn" class="gold hidden">Начать игру 🚀</button><div id="lobbyMsg" class="notice"></div>
+
+<section id="lobby" class="panel hidden">
+  <div class="topline">
+    <h2>🥂 Игроки в сборе</h2>
+    <span id="count" class="big">0/10</span>
+  </div>
+  <div id="role" class="notice"></div>
+  <div id="playerList" class="players"></div>
+  <p class="meta">Когда все готовы — организатор запускает игру. Можно начать и раньше.</p>
+  <button id="startBtn" class="gold hidden">Начать игру 🚀</button>
+  <div id="lobbyMsg" class="notice"></div>
 </section>
-<section id="game" class="panel hidden"><div class="topline"><span id="qnum" class="pill">Вопрос 1</span><span id="score" class="pill">Очки: 0</span></div>
-<div id="question" class="question"></div><div id="answers" class="answers"></div><p id="gameMsg" class="notice"></p>
-<button id="nextBtn" class="gold hidden">Следующий вопрос ⏭</button>
+
+<section id="game" class="panel hidden">
+  <div class="topline">
+    <span id="qnum" class="pill">Вопрос 1</span>
+    <span id="score" class="pill">Очки: 0</span>
+  </div>
+
+  <div id="question" class="question"></div>
+  <div id="answers" class="answers"></div>
+  <p id="gameMsg" class="notice"></p>
+
+  <div id="explanation" class="explanation hidden">
+    <h2>🎯 Правильный ответ!</h2>
+    <div id="correctAnswer" class="correct"></div>
+    <p id="explanationText" class="meta"></p>
+  </div>
+
+  <button id="nextBtn" class="gold hidden">Показать правильный ответ 🎯</button>
 </section>
-<section id="results" class="panel hidden"><h2>🏆 Итоги замеса</h2><div id="ranking"></div><button id="againBtn" class="secondary hidden">Сыграть ещё раз</button></section>
-<section class="tiny">Для организатора: держи вкладку открытой. Если связь прервалась, обнови страницу и введи тот же ник. Это демо-квиз с синхронизацией через Supabase.</section>
+
+<section id="results" class="panel hidden">
+  <h2>🏆 Итоги замеса</h2>
+  <div id="ranking"></div>
+  <button id="againBtn" class="secondary hidden">Сыграть ещё раз</button>
+</section>
+
+<section class="tiny">
+  Для организатора: держи вкладку открытой. Игра синхронизируется через Supabase.
+</section>
 </main>
+
 <script>
 const SUPABASE_URL = "https://ynadzwwgtdjbimxyajip.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_YrYvAa6KumPxA1RwVbKv-g_4ax42FGX";
+
 const ROOM_ID = "party";
 const MAX_PLAYERS = 10;
+
 const QUESTIONS = [
-{q:"Что чаще всего обещают себе 1 января?",a:["Начать новую жизнь","Выучить эльфийский","Не покупать носки","Стать мэром холодильника"],c:0},
-{q:"Самый подозрительный тост на корпоративе?",a:["За любовь!","Я коротко…","За коллег","Пусть всё будет"],c:1},
-{q:"Если Дед Мороз задержался, то он…",a:["В пробке из оленей","Забыл пароль от Госуслуг","На созвоне","Ушёл в отпуск"],c:0},
-{q:"Что лучше всего описывает утро 1 января?",a:["Марафон бодрости","Перезагрузка системы","Планёрка","Понедельник в душе"],c:1},
-{q:"Как понять, что вечеринка удалась?",a:["Все нашли такси","Кто-то дружит с салатом","Есть легендарная история","Всё перечисленное"],c:3},
-{q:"Какой подарок вызывает самое искреннее «спасибо»?",a:["Носки","Сертификат на сон","Деньги","То, что можно передарить"],c:1},
-{q:"Кто главный человек у новогоднего стола?",a:["Тот, кто режет оливье","Тот, кто включает музыку","Тот, кто моет посуду","Тот, кто знает пароль Wi‑Fi"],c:0},
-{q:"Новогодняя суперсила — это…",a:["Есть и не наедаться","Слышать открытие шампанского издалека","Исчезать при уборке","Помнить все тосты"],c:1},
-{q:"Что сказать, если спросили про планы на год?",a:["Есть табличка на 48 листов","Поживём — увидим","Купить ещё мандаринов","Я в режиме черновика"],c:1},
-{q:"Какой статус у обещаний после третьего тоста?",a:["Юридически обязательны","Временно недоступны","Уже выполнены","Переданы оленям"],c:1},
-{q:"Кто первым говорит «ну что, по домам?»",a:["Самый бодрый","Самый уставший","Владелец квартиры","Человек с зарядкой 2%"],c:3},
-{q:"Идеальный финал новогодней игры?",a:["Победить красиво","Обнять всех","Сделать общее фото","Объявить реванш"],c:3}
+{
+q: "Что чаще всего обещают себе 1 января?",
+a: ["Начать новую жизнь", "Выучить эльфийский", "Не покупать носки", "Стать мэром холодильника"],
+c: 0,
+e: "1 января символизирует начало нового этапа. Поэтому люди чаще всего обещают себе изменить привычки и начать новую жизнь."
+},
+{
+q: "Самый подозрительный тост на корпоративе?",
+a: ["За любовь!", "Я коротко…", "За коллег", "Пусть всё будет"],
+c: 1,
+e: "Фраза «Я коротко…» на корпоративе часто оказывается началом самого длинного выступления."
+},
+{
+q: "Если Дед Мороз задержался, то он…",
+a: ["В пробке из оленей", "Забыл пароль от Госуслуг", "На созвоне", "Ушёл в отпуск"],
+c: 0,
+e: "Это шуточный вариант: олени тоже могут попасть в новогоднюю пробку, если Дед Мороз спешит."
+},
+{
+q: "Что лучше всего описывает утро 1 января?",
+a: ["Марафон бодрости", "Перезагрузка системы", "Планёрка", "Понедельник в душе"],
+c: 1,
+e: "После новогодней ночи организм словно перезагружается — это сравнение с компьютерной системой."
+},
+{
+q: "Как понять, что вечеринка удалась?",
+a: ["Все нашли такси", "Кто-то дружит с салатом", "Есть легендарная история", "Всё перечисленное"],
+c: 3,
+e: "Все перечисленные признаки могут означать, что вечеринка прошла весело и запомнилась."
+},
+{
+q: "Какой подарок вызывает самое искреннее «спасибо»?",
+a: ["Носки", "Сертификат на сон", "Деньги", "То, что можно передарить"],
+c: 1,
+e: "Сертификат на сон — необычный подарок, который обещает отдых и восстановление."
+},
+{
+q: "Кто главный человек у новогоднего стола?",
+a: ["Тот, кто режет оливье", "Тот, кто включает музыку", "Тот, кто моет посуду", "Тот, кто знает пароль Wi-Fi"],
+c: 0,
+e: "Тот, кто режет оливье, часто становится главным героем застолья, потому что от него зависит праздничное блюдо."
+},
+{
+q: "Новогодняя суперсила — это…",
+a: ["Есть и не наедаться", "Слышать открытие шампанского издалека", "Исчезать при уборке", "Помнить все тосты"],
+c: 1,
+e: "В новогоднюю ночь особенно ценится способность услышать открытие шампанского даже из другой комнаты."
+},
+{
+q: "Что сказать, если спросили про планы на год?",
+a: ["Есть табличка на 48 листов", "Поживём — увидим", "Купить ещё мандаринов", "Я в режиме черновика"],
+c: 1,
+e: "Ответ «Поживём — увидим» универсален: он позволяет не давать конкретных обещаний."
+},
+{
+q: "Какой статус у обещаний после третьего тоста?",
+a: ["Юридически обязательны", "Временно недоступны", "Уже выполнены", "Переданы оленям"],
+c: 1,
+e: "После нескольких тостов планы и обещания могут временно перестать быть актуальными."
+},
+{
+q: "Кто первым говорит «ну что, по домам?»",
+a: ["Самый бодрый", "Самый уставший", "Владелец квартиры", "Человек с зарядкой 2%"],
+c: 3,
+e: "Человек с зарядкой 2% обычно сильнее всех заинтересован в скором завершении вечера."
+},
+{
+q: "Идеальный финал новогодней игры?",
+a: ["Победить красиво", "Обнять всех", "Сделать общее фото", "Объявить реванш"],
+c: 3,
+e: "Реванш — отличный способ продолжить веселье и дать проигравшим возможность отыграться."
+}
 ];
-let db, playerId, nick, isHost=false, room, players=[], questionIndex=-1, started=false, finished=false, channel;
-const $=id=>document.getElementById(id);
-function show(id,on=true){$(id).classList.toggle("hidden",!on)}
-function configured(){return !SUPABASE_URL.includes("ВСТАВЬ")&&!SUPABASE_ANON_KEY.includes("ВСТАВЬ")}
-function message(id,s){$(id).textContent=s}
-async function refresh(){
- const {data:r,error}=await db.from("game_rooms").select("*").eq("id",ROOM_ID).single(); if(error){console.error(error);return}
- room=r; started=r.started;finished=r.finished;questionIndex=r.current_question;
- const {data:p}=await db.from("players").select("*").eq("room_id",ROOM_ID).order("joined_at");
- players=p||[]; render();
+
+let db;
+let playerId = null;
+let nick = "";
+let isHost = false;
+let room = null;
+let players = [];
+let questionIndex = -1;
+let started = false;
+let finished = false;
+let channel = null;
+let busy = false;
+
+const $ = id => document.getElementById(id);
+
+function show(id, on = true) {
+  $(id).classList.toggle("hidden", !on);
 }
-function render(){
- show("join",!playerId);show("lobby",playerId&&!started&&!finished);show("game",started&&!finished);show("results",finished);
- $("count").textContent=players.length+"/"+MAX_PLAYERS;
- $("playerList").innerHTML=players.map(p=>`<span class="pill">${esc(p.nickname)} ${p.id===room?.organizer_id?"👑":""}</span>`).join("");
- $("role").textContent=isHost?"Ты организатор 👑 — запускай и переключай вопросы.":"Ты игрок 🙌 — жди старта!";
- show("startBtn",isHost&&!started&&!finished);$("startBtn").disabled=players.length<1;
- if(started&&!finished&&QUESTIONS[questionIndex]){
- const q=QUESTIONS[questionIndex];$("qnum").textContent=`Вопрос ${questionIndex+1}/${QUESTIONS.length}`;
- $("question").textContent=q.q;$("score").textContent="Очки: "+(players.find(p=>p.id===playerId)?.score||0);
- const me=players.find(p=>p.id===playerId);
- $("answers").innerHTML=q.a.map((a,i)=>`<button class="answer ${me?.answer_index===i?"chosen":""}" ${me?.answer_index!=null?"disabled":""} data-i="${i}">${["🅰️","🅱️","©️","🅳","🅴","🅵"][i]} ${esc(a)}</button>`).join("");
- document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
- message("gameMsg",me?.answer_index!=null?"Ответ принят! Ждём остальных.":"Выбери свой ответ!");
- show("nextBtn",isHost);$("nextBtn").textContent=questionIndex===QUESTIONS.length-1?"Показать результаты 🏆":"Следующий вопрос ⏭";
- }
- if(finished){let sorted=[...players].sort((a,b)=>b.score-a.score);$("ranking").innerHTML=sorted.map((p,i)=>`<div class="rank"><span>${i+1}. ${esc(p.nickname)} ${i===0?"👑":""}</span><b>${p.score} очков</b></div>`).join("");show("againBtn",isHost)}
+
+function message(id, text) {
+  $(id).textContent = text;
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function join(){
- if(!configured()){message("joinMsg","Сначала вставь URL и ключ Supabase в код сайта (инструкция ниже).");return}
- nick=$("nick").value.trim();if(!nick){message("joinMsg","Введи ник!");return}
- if(nick.length>18)return;
- $("joinBtn").disabled=true;
- const {data,error}=await db.rpc("join_party",{p_room_id:ROOM_ID,p_nickname:nick});
- if(error){message("joinMsg",error.message);$("joinBtn").disabled=false;return}
- playerId=data.player_id;isHost=data.is_host;
- localStorage.setItem("nz_player",playerId);localStorage.setItem("nz_nick",nick);
- await refresh();subscribe();
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
 }
-async function answer(i){
- const me=players.find(p=>p.id===playerId);if(!me||me.answer_index!==null)return;
- const q=QUESTIONS[questionIndex];const points=i===q.c?1:0;
- const {error}=await db.from("players").update({answer_index:i,score:me.score+points}).eq("id",playerId);
- if(error)message("gameMsg",error.message);else await refresh();
+
+function configured() {
+  return SUPABASE_URL.startsWith("https://") &&
+         SUPABASE_ANON_KEY.length > 10;
 }
-async function hostUpdate(patch){if(!isHost)return;const {error}=await db.from("game_rooms").update(patch).eq("id",ROOM_ID);if(error)alert(error.message);await refresh()}
-async function start(){if(isHost)await hostUpdate({started:true,finished:false,current_question:0})}
-async function next(){
- if(!isHost)return;
- if(questionIndex>=QUESTIONS.length-1){await hostUpdate({finished:true,started:false});return}
- await db.from("players").update({answer_index:null}).eq("room_id",ROOM_ID);
- await hostUpdate({current_question:questionIndex+1});
+
+async function refresh() {
+  const { data: r, error } = await db
+    .from("game_rooms")
+    .select("*")
+    .eq("id", ROOM_ID)
+    .single();
+
+  if (error) {
+    console.error(error);
+    message("joinMsg", error.message);
+    return;
+  }
+
+  room = r;
+  started = r.started;
+  finished = r.finished;
+  questionIndex = r.current_question;
+
+  const { data: p, error: playerError } = await db
+    .from("players")
+    .select("*")
+    .eq("room_id", ROOM_ID)
+    .order("joined_at");
+
+  if (playerError) {
+    console.error(playerError);
+    return;
+  }
+
+  players = p || [];
+
+  if (room.organizer_id === playerId) {
+    isHost = true;
+  }
+
+  render();
 }
-async function again(){if(!isHost)return;await db.from("players").update({score:0,answer_index:null}).eq("room_id",ROOM_ID);await hostUpdate({started:false,finished:false,current_question:-1})}
-function subscribe(){
- if(channel)db.removeChannel(channel);
- channel=db.channel("party-live").on("postgres_changes",{event:"*",schema:"public",table:"players",filter:`room_id=eq.${ROOM_ID}`},refresh)
- .on("postgres_changes",{event:"UPDATE",schema:"public",table:"game_rooms",filter:`id=eq.${ROOM_ID}`},refresh).subscribe();
+
+function render() {
+  show("join", !playerId);
+  show("lobby", playerId && !started && !finished);
+  show("game", started && !finished);
+  show("results", finished);
+
+  $("count").textContent = players.length + "/" + MAX_PLAYERS;
+
+  $("playerList").innerHTML = players.map(p =>
+    `<span class="pill">${esc(p.nickname)} ${p.id === room?.organizer_id ? "👑" : ""}</span>`
+  ).join("");
+
+  $("role").textContent = isHost
+    ? "Ты организатор 👑 — запускай игру и переключай вопросы."
+    : "Ты игрок 🙌 — жди старта!";
+
+  show("startBtn", isHost && !started && !finished);
+  $("startBtn").disabled = players.length < 1;
+
+  if (started && !finished && QUESTIONS[questionIndex]) {
+    const q = QUESTIONS[questionIndex];
+    const revealed = room?.answer_revealed === true;
+    const me = players.find(p => p.id === playerId);
+
+    $("qnum").textContent = `Вопрос ${questionIndex + 1}/${QUESTIONS.length}`;
+    $("question").textContent = q.q;
+    $("score").textContent = "Очки: " + (me?.score || 0);
+
+    $("answers").innerHTML = q.a.map((a, i) => `
+      <button class="answer ${me?.answer_index === i ? "chosen" : ""}"
+        ${(me?.answer_index != null || revealed) ? "disabled" : ""}
+        data-i="${i}">
+        ${["🅰️", "🅱️", "©️", "🅳", "🅴", "🅵"][i]} ${esc(a)}
+      </button>
+    `).join("");
+
+    document.querySelectorAll(".answer").forEach(b => {
+      b.onclick = () => answer(+b.dataset.i);
+    });
+
+    message(
+      "gameMsg",
+      revealed
+        ? "Правильный ответ раскрыт! Обсуждаем и ждём следующего вопроса."
+        : me?.answer_index != null
+          ? "Ответ принят! Ждём остальных."
+          : "Выбери свой ответ!"
+    );
+
+    show("explanation", revealed);
+
+    if (revealed) {
+      $("correctAnswer").textContent =
+        ["🅰️", "🅱️", "©️", "🅳", "🅴", "🅵"][q.c] + " " + q.a[q.c];
+
+      $("explanationText").textContent = q.e;
+    }
+
+    show("nextBtn", isHost);
+
+    $("nextBtn").textContent = revealed
+      ? (questionIndex === QUESTIONS.length - 1
+          ? "Показать результаты 🏆"
+          : "Следующий вопрос ⏭")
+      : "Показать правильный ответ 🎯";
+  }
+
+  if (finished) {
+    const sorted = [...players].sort((a, b) => b.score - a.score);
+
+    $("ranking").innerHTML = sorted.map((p, i) =>
+      `<div class="rank">
+        <span>${i + 1}. ${esc(p.nickname)} ${i === 0 ? "👑" : ""}</span>
+        <b>${p.score} очков</b>
+      </div>`
+    ).join("");
+
+    show("againBtn", isHost);
+  }
 }
-$("joinBtn").onclick=join;$("startBtn").onclick=start;$("nextBtn").onclick=next;$("againBtn").onclick=again;
-if(configured()){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);db.from("game_rooms").select("*").eq("id",ROOM_ID).single().then(({data,error})=>{if(error)message("joinMsg","Настрой Supabase по инструкции.");else if(data)refresh()})}
-</script></body></html>
+
+async function join() {
+  if (!configured()) {
+    message("joinMsg", "Проверь настройки Supabase в коде.");
+    return;
+  }
+
+  nick = $("nick").value.trim();
+
+  if (!nick) {
+    message("joinMsg", "Введи ник!");
+    return;
+  }
+
+  if (nick.length > 18) return;
+
+  if (busy) return;
+  busy = true;
+  $("joinBtn").disabled = true;
+
+  const { data, error } = await db.rpc("join_party", {
+    p_room_id: ROOM_ID,
+    p_nickname: nick
+  });
+
+  busy = false;
+  $("joinBtn").disabled = false;
+
+  if (error) {
+    message("joinMsg", error.message);
+    return;
+  }
+
+  playerId = data.player_id;
+  isHost = data.is_host;
+
+  localStorage.setItem("nz_player", playerId);
+  localStorage.setItem("nz_nick", nick);
+
+  await refresh();
+  subscribe();
+}
+
+async function answer(i) {
+  const me = players.find(p => p.id === playerId);
+
+  if (!me || me.answer_index !== null || room?.answer_revealed) return;
+  if (busy) return;
+
+  busy = true;
+
+  const q = QUESTIONS[questionIndex];
+  const points = i === q.c ? 1 : 0;
+
+  const { error } = await db
+    .from("players")
+    .update({
+      answer_index: i,
+      score: me.score + points
+    })
+    .eq("id", playerId);
+
+  busy = false;
+
+  if (error) {
+    message("gameMsg", error.message);
+  } else {
+    await refresh();
+  }
+}
+
+async function hostUpdate(patch) {
+  if (!isHost || busy) return;
+
+  busy = true;
+
+  const { error } = await db
+    .from("game_rooms")
+    .update(patch)
+    .eq("id", ROOM_ID);
+
+  busy = false;
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await refresh();
+}
+
+async function start() {
+  if (!isHost) return;
+
+  await hostUpdate({
+    started: true,
+    finished: false,
+    current_question: 0,
+    answer_revealed: false
+  });
+}
+
+async function next() {
+  if (!isHost || busy) return;
+
+  // Первый клик: показать правильный ответ и пояснение
+  if (!room.answer_revealed) {
+    await hostUpdate({ answer_revealed: true });
+    return;
+  }
+
+  // Последний вопрос: показать рейтинг
+  if (questionIndex >= QUESTIONS.length - 1) {
+    await hostUpdate({
+      finished: true,
+      started: false,
+      answer_revealed: false
+    });
+    return;
+  }
+
+  busy = true;
+
+  const { error } = await db
+    .from("players")
+    .update({ answer_index: null })
+    .eq("room_id", ROOM_ID);
+
+  busy = false;
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hostUpdate({
+    current_question: questionIndex + 1,
+    answer_revealed: false
+  });
+}
+
+async function again() {
+  if (!isHost || busy) return;
+
+  busy = true;
+
+  const { error } = await db
+    .from("players")
+    .update({
+      score: 0,
+      answer_index: null
+    })
+    .eq("room_id", ROOM_ID);
+
+  busy = false;
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hostUpdate({
+    started: false,
+    finished: false,
+    current_question: -1,
+    answer_revealed: false
+  });
+}
+
+function subscribe() {
+  if (channel) db.removeChannel(channel);
+
+  channel = db
+    .channel("party-live")
+    .on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "players",
+        filter: `room_id=eq.${ROOM_ID}`
+      },
+      () => refresh()
+    )
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "game_rooms",
+        filter: `id=eq.${ROOM_ID}`
+      },
+      () => refresh()
+    )
+    .subscribe();
+}
+
+$("joinBtn").onclick = join;
+$("startBtn").onclick = start;
+$("nextBtn").onclick = next;
+$("againBtn").onclick = again;
+
+if (configured()) {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  db.from("game_rooms")
+    .select("*")
+    .eq("id", ROOM_ID)
+    .single()
+    .then(({ data, error }) => {
+      if (error) {
+        message("joinMsg", "Ошибка Supabase: " + error.message);
+      } else if (data) {
+        refresh();
+      }
+    });
+}
+</script>
+</body>
+</html>
