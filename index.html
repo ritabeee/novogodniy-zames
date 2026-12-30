@@ -148,6 +148,13 @@ async function refresh(){
  const {data:p,error:playerError}=await db.from("players").select("*").eq("room_id",ROOM_ID).order("joined_at");
  if(playerError){console.error(playerError);return}
  players=p||[];
+ // Если в браузере сохранился старый ID, которого уже нет в комнате,
+ // возвращаем участника к экрану ввода ника, а не оставляем в пустом лобби.
+ if(playerId&&!players.some(pl=>pl.id===playerId)){
+  localStorage.removeItem("nz_player");localStorage.removeItem("nz_nick");
+  playerId=null;nick="";isHost=false;stopHeartbeat();
+  $("nick").value="";
+ }
  isHost=!!playerId&&room.organizer_id===playerId;
  if(isHost)startHeartbeat();else stopHeartbeat();
  render();
@@ -198,8 +205,8 @@ function render(){
  }
  if(!started||finished)show("hostVotes",false);
  if(finished){
-  const sorted=[...players].sort((a,b)=>b.score-a.score);
-  $("ranking").innerHTML=sorted.map((p,i)=>`<div class="rank"><span>${i+1}. ${esc(p.nickname)} ${i===0?"👑":""}</span><b>${p.score} очков</b></div>`).join("");
+  const sorted=[...players].sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0));
+  $("ranking").innerHTML=sorted.length?sorted.map((p,i)=>`<div class="rank"><span>${i+1}. ${esc(p.nickname||"Игрок")} ${i===0&&Number(p.score)>0?"👑":""}</span><b>${Number(p.score)||0} ${((Number(p.score)||0)%10===1&&(Number(p.score)||0)%100!==11)?"балл":((Number(p.score)||0)%10>=2&&(Number(p.score)||0)%10<=4&&(Number(p.score)||0)%100!==12&&(Number(p.score)||0)%100!==13&&(Number(p.score)||0)%100!==14)?"балла":"баллов"}</b></div>`).join(""):`<p class="meta">Пока нет игроков с результатами.</p>`;
   show("againBtn",isHost);
  }
 }
