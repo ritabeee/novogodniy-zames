@@ -39,6 +39,8 @@ button.gold{background:linear-gradient(135deg,#e8a820,#ffe77d);color:#30200a;box
 @keyframes snowfall{to{transform:translateY(110vh) rotate(360deg)}}
 .decor{font-size:clamp(22px,5vw,34px);text-align:center;letter-spacing:5px;margin:5px 0 12px}
 .mascot{font-size:14px;color:#d9f4ff;text-align:center;margin:0 0 12px;opacity:.92}
+.audio-control{background:linear-gradient(135deg,#185c43,#2e9b69);box-shadow:0 4px 0 #10432f;margin:0 0 12px}
+.audio-note{text-align:center;font-size:12px;color:#d9f4ff;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -47,6 +49,7 @@ button.gold{background:linear-gradient(135deg,#e8a820,#ffe77d);color:#30200a;box
 <div class="brand">🎉 HAPPY NEW YEAR 🎉<br>🎄 НОВОГОДНИЙ ЗАМЕС 🎄</div>
 <div class="sub">Вечеринка • квиз 18+ • до 10 игроков</div>
 <div class="mascot">🐻‍❄️🥤 Полярный мишка на новогоднем дежурстве 🥤🐻‍❄️</div>
+<button id="musicBtn" class="audio-control secondary">🎵 Включить Jingle Bells и новогодние звуки</button><p class="audio-note">Музыка включается отдельно на каждом телефоне — нажми кнопку один раз.</p>
 <section id="join" class="panel">
 <h2>Врываемся в игру</h2><p class="meta">Введи свой ник. Первый участник станет организатором 👑</p>
 <input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
@@ -60,7 +63,7 @@ button.gold{background:linear-gradient(135deg,#e8a820,#ffe77d);color:#30200a;box
 </section>
 <section id="game" class="panel hidden">
 <div class="topline"><span id="qnum" class="pill">Вопрос 1</span><span id="score" class="pill">Очки: 0</span></div>
-<div id="question" class="question"></div><div id="hostVotes" class="vote-meter hidden">🗳️ Проголосовало: <span id="voteCount" class="vote-number">0</span>/<span id="voteTotal">0</span></div><div id="answers" class="answers"></div><p id="gameMsg" class="notice"></p>
+<div id="question" class="question"></div><button id="speakBtn" class="secondary">🎅 Дед Мороз читает вопрос</button><div id="hostVotes" class="vote-meter hidden">🗳️ Проголосовало: <span id="voteCount" class="vote-number">0</span>/<span id="voteTotal">0</span></div><div id="answers" class="answers"></div><p id="gameMsg" class="notice"></p>
 <div id="explanation" class="explanation hidden"><h2>🎯 Правильный ответ!</h2><div id="correctAnswer" class="correct"></div><p id="explanationText" class="meta"></p></div>
 <button id="nextBtn" class="gold hidden">Показать правильный ответ 🎯</button>
 </section>
@@ -89,6 +92,7 @@ const QUESTIONS = [
 ];
 let db, playerId=localStorage.getItem("nz_player")||null, nick=localStorage.getItem("nz_nick")||"", isHost=false, room=null, players=[];
 let questionIndex=-1, started=false, finished=false, channel=null, busy=false, heartbeatTimer=null, watchTimer=null;
+let lastSpokenQuestion=-1;
 const GRACE_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 function show(id,on=true){$(id).classList.toggle("hidden",!on)}
@@ -151,6 +155,7 @@ function render(){
  if(started&&!finished&&QUESTIONS[questionIndex]){
   const q=QUESTIONS[questionIndex],revealed=room?.answer_revealed===true,me=players.find(p=>p.id===playerId);
   $("qnum").textContent=`Вопрос ${questionIndex+1}/${QUESTIONS.length}`;$("question").textContent=q.q;$("score").textContent="Очки: "+(me?.score||0);
+  if(lastSpokenQuestion!==questionIndex){lastSpokenQuestion=questionIndex;setTimeout(()=>speakCurrentQuestion(),350);}
   const voted=players.filter(p=>p.answer_index!==null&&p.answer_index!==undefined).length;
   show("hostVotes",isHost);$("voteCount").textContent=String(voted);$("voteTotal").textContent=String(players.length);
   $("answers").innerHTML=q.a.map((a,i)=>`<button class="answer ${me?.answer_index===i?"chosen":""}" ${(me?.answer_index!=null||revealed)?"disabled":""} data-i="${i}">${LETTERS[i]} ${esc(a)}</button>`).join("");
@@ -207,7 +212,9 @@ async function next(){
  if(!room.answer_revealed){await hostUpdate({answer_revealed:true});return}
  if(questionIndex>=QUESTIONS.length-1){await hostUpdate({finished:true,started:false,answer_revealed:false});return}
  busy=true;const {error}=await db.from("players").update({answer_index:null}).eq("room_id",ROOM_ID);busy=false;
- if(error){alert(error.message);return}await hostUpdate({current_question:questionIndex+1,answer_revealed:false});
+ if(error){alert(error.message);return}
+ playQuestionChime();
+ await hostUpdate({current_question:questionIndex+1,answer_revealed:false});
 }
 async function again(){
  if(!isHost||busy)return;busy=true;
@@ -227,6 +234,57 @@ function subscribe(){
  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"game_rooms",filter:`id=eq.${ROOM_ID}`},()=>refresh())
  .subscribe();
 }
+
+// Озвучивание вопроса голосом на устройстве: русская речь с низким тембром и праздничной манерой Деда Мороза.
+function speakCurrentQuestion(){
+ if(!started||finished||!QUESTIONS[questionIndex]||!window.speechSynthesis)return;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(QUESTIONS[questionIndex].q);
+ utterance.lang="ru-RU";utterance.rate=0.82;utterance.pitch=0.62;utterance.volume=1;
+ const voices=speechSynthesis.getVoices();const russian=voices.find(v=>v.lang.toLowerCase().startsWith("ru"));if(russian)utterance.voice=russian;
+ speechSynthesis.speak(utterance);
+}
+$("speakBtn").onclick=speakCurrentQuestion;
+
+// Локальная синтезированная мелодия Jingle Bells (общественное достояние) и новогодние звуковые эффекты.
+// Звук запускается только после явного нажатия кнопки пользователем — это требование браузеров.
+let audioCtx=null, musicOn=false, musicTimer=null, melodyStep=0;
+const beatMs=320;
+const jingleMelody=[
+ [659,1],[659,1],[659,2],[659,1],[659,1],[659,2],[659,1],[784,1],[523,1],[587,1],[659,3],
+ [698,1],[698,1],[698,1],[698,1],[698,1],[659,1],[659,1],[659,1],[659,1],[587,1],[587,1],[659,1],[587,2],[784,2]
+];
+function playTone(freq,duration=0.22,kind="triangle",volume=0.07,delay=0){
+ if(!audioCtx)return;
+ const startAt=audioCtx.currentTime+delay, osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+ osc.type=kind;osc.frequency.setValueAtTime(freq,startAt);
+ gain.gain.setValueAtTime(0.0001,startAt);gain.gain.exponentialRampToValueAtTime(volume,startAt+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,startAt+duration);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start(startAt);osc.stop(startAt+duration+0.03);
+}
+function playMelodyStep(){
+ if(!musicOn||!audioCtx)return;
+ const [freq,beats]=jingleMelody[melodyStep];
+ playTone(freq,Math.max(0.16,beats*beatMs/1000*0.82),"triangle",0.045);
+ // soft bell-like overtone for a festive synthesized timbre
+ playTone(freq*2,Math.max(0.12,beats*beatMs/1000*0.55),"sine",0.012);
+ melodyStep=(melodyStep+1)%jingleMelody.length;
+ musicTimer=setTimeout(playMelodyStep,beats*beatMs);
+}
+function playQuestionChime(){
+ if(!musicOn||!audioCtx)return;
+ const t=[0,0.12,0.25];
+ [1046,1318,1568].forEach((f,i)=>{playTone(f,0.42,"sine",0.055,t[i]);playTone(f*2,0.24,"triangle",0.018,t[i]+0.02)});
+}
+async function toggleMusic(){
+ try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  await audioCtx.resume();musicOn=!musicOn;
+  if(musicOn){melodyStep=0;$('musicBtn').textContent="🔔 Музыка включена — выключить";playMelodyStep();playQuestionChime();}
+  else{clearTimeout(musicTimer);musicTimer=null;$('musicBtn').textContent="🎵 Включить Jingle Bells и новогодние звуки";}
+ }catch(e){$('musicBtn').textContent="Звук недоступен в этом браузере";console.warn(e)}
+}
+$('musicBtn').onclick=toggleMusic;
+
 $("joinBtn").onclick=join;$("startBtn").onclick=start;$("nextBtn").onclick=next;$("againBtn").onclick=again;$("exitBtn").onclick=exitGame;
 // Decorative falling snow, purely visual.
 (function addSnow(){const flakes=["❄","❅","✦","❄"];for(let i=0;i<24;i++){const f=document.createElement("span");f.className="snow";f.textContent=flakes[i%flakes.length];f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*16)+"px";f.style.animationDuration=(9+Math.random()*15)+"s";f.style.animationDelay=(-Math.random()*20)+"s";document.body.appendChild(f)}})();
