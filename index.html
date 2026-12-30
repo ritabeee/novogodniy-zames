@@ -41,6 +41,10 @@ button.gold{background:linear-gradient(135deg,#e8a820,#ffe77d);color:#30200a;box
 .mascot{font-size:14px;color:#d9f4ff;text-align:center;margin:0 0 12px;opacity:.92}
 .audio-control{background:linear-gradient(135deg,#185c43,#2e9b69);box-shadow:0 4px 0 #10432f;margin:0 0 12px}
 .audio-note{text-align:center;font-size:12px;color:#d9f4ff;margin:0 0 10px}
+.reveal-in-place{margin:0;text-align:center;animation:revealPop .45s ease-out}
+@keyframes revealPop{0%{transform:scale(.75);opacity:0}70%{transform:scale(1.04);opacity:1}100%{transform:scale(1)}}
+.reveal-in-place .correct{font-size:clamp(22px,5vw,30px);margin:14px 0;color:#ffe27a}
+.reveal-in-place .meta{font-size:16px;line-height:1.55;color:#f1f8ff}
 </style>
 </head>
 <body>
@@ -92,12 +96,35 @@ const QUESTIONS = [
 ];
 let db, playerId=localStorage.getItem("nz_player")||null, nick=localStorage.getItem("nz_nick")||"", isHost=false, room=null, players=[];
 let questionIndex=-1, started=false, finished=false, channel=null, busy=false, heartbeatTimer=null, watchTimer=null;
-let lastSpokenQuestion=-1;
+let lastSpokenQuestion=-1, lastSpokenRevealQuestion=-1;
 const GRACE_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 function show(id,on=true){$(id).classList.toggle("hidden",!on)}
 function message(id,text){$(id).textContent=text}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function celebrationPop(){
+ try{
+  const ctx=new (window.AudioContext||window.webkitAudioContext)(),now=ctx.currentTime;
+  const buffer=ctx.createBuffer(1,ctx.sampleRate*0.18,ctx.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+  const noise=ctx.createBufferSource();noise.buffer=buffer;
+  const filter=ctx.createBiquadFilter();filter.type="highpass";filter.frequency.value=900;
+  const gain=ctx.createGain();gain.gain.setValueAtTime(0.28,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.18);
+  noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start(now);noise.stop(now+0.18);
+  [880,1320,1760].forEach((freq,j)=>{const osc=ctx.createOscillator(),g=ctx.createGain();osc.type="sine";osc.frequency.value=freq;g.gain.setValueAtTime(0.08,now+0.02*j);g.gain.exponentialRampToValueAtTime(0.001,now+0.45);osc.connect(g);g.connect(ctx.destination);osc.start(now+0.02*j);osc.stop(now+0.45)});
+  setTimeout(()=>ctx.close(),600);
+ }catch(e){console.warn("Звук хлопушки недоступен",e)}
+}
+function speakSnegurochka(text){
+ if(!("speechSynthesis" in window))return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="ru-RU";utterance.rate=0.92;utterance.pitch=1.28;utterance.volume=1;
+ const voices=window.speechSynthesis.getVoices(),russian=voices.filter(v=>v.lang.toLowerCase().startsWith("ru"));
+ const female=russian.find(v=>/female|жен|milena|irina|alena|alyona/i.test(v.name))||russian.find(v=>/ru/i.test(v.lang));
+ if(female)utterance.voice=female;
+ window.speechSynthesis.speak(utterance);
+}
 function configured(){return SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>10}
 
 async function refresh(){
@@ -158,11 +185,14 @@ function render(){
   if(lastSpokenQuestion!==questionIndex){lastSpokenQuestion=questionIndex;setTimeout(()=>speakCurrentQuestion(),350);}
   const voted=players.filter(p=>p.answer_index!==null&&p.answer_index!==undefined).length;
   show("hostVotes",isHost);$("voteCount").textContent=String(voted);$("voteTotal").textContent=String(players.length);
-  $("answers").innerHTML=q.a.map((a,i)=>`<button class="answer ${me?.answer_index===i?"chosen":""}" ${(me?.answer_index!=null||revealed)?"disabled":""} data-i="${i}">${LETTERS[i]} ${esc(a)}</button>`).join("");
-  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+  if(revealed){
+   $("answers").innerHTML=`<div class="explanation reveal-in-place"><h2>🎉🎯 Снегурочка раскрывает ответ!</h2><div class="correct">${LETTERS[q.c]} ${esc(q.a[q.c])}</div><p class="meta">${esc(q.e)}</p></div>`;
+   if(lastSpokenRevealQuestion!==questionIndex){lastSpokenRevealQuestion=questionIndex;celebrationPop();setTimeout(()=>speakSnegurochka(`${q.a[q.c]}. ${q.e}`),450);}
+  }else{
+   $("answers").innerHTML=q.a.map((a,i)=>`<button class="answer ${me?.answer_index===i?"chosen":""}" ${(me?.answer_index!=null)?"disabled":""} data-i="${i}">${LETTERS[i]} ${esc(a)}</button>`).join("");
+   document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+  }
   message("gameMsg",revealed?"Правильный ответ раскрыт! Обсуждаем и ждём следующего вопроса.":me?.answer_index!=null?"Ответ принят! Ждём остальных.":"Выбери свой ответ!");
-  show("explanation",revealed);
-  if(revealed){$("correctAnswer").textContent=LETTERS[q.c]+" "+q.a[q.c];$("explanationText").textContent=q.e}
   show("nextBtn",isHost);
   $("nextBtn").textContent=revealed?(questionIndex===QUESTIONS.length-1?"Показать результаты 🏆":"Следующий вопрос ⏭"):"Показать правильный ответ 🎯";
  }
