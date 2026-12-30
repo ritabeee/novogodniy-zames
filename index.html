@@ -6,39 +6,47 @@
 <title>НОВОГОДНИЙ ЗАМЕС 🎄</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--bg:#101116;--card:#1b1d25;--gold:#ffd36a;--red:#b72b3b;--green:#32b768}
+:root{color-scheme:dark;--bg:#071b2b;--card:#102d43;--gold:#ffe27a;--red:#d7193f;--green:#32d889;--ice:#c9f4ff}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(circle at top,#35202a,#101116 55%);color:#fff;font:16px system-ui,-apple-system,sans-serif;min-height:100vh;padding:18px}
-main{max-width:680px;margin:auto}
-.brand{text-align:center;font-size:clamp(25px,6vw,40px);font-weight:900;color:var(--gold);margin:12px 0 4px}
-.sub{text-align:center;color:#c5c5ce;margin-bottom:22px}
-.panel{background:var(--card);border:1px solid #383b47;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 28px #0004}
-input,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #555968;width:100%;margin:6px 0;background:#11131a;color:white}
-button{background:linear-gradient(135deg,#a51f35,#d94b4b);border:0;font-weight:800;cursor:pointer}
-button:disabled{opacity:.45}
-button.secondary{background:#343743}
-button.gold{background:linear-gradient(135deg,#b77b13,#f5c64c);color:#211708}
+body{margin:0;background:radial-gradient(circle at 50% -8%,#23618a 0,#12334d 35%,#071522 76%);color:#fff;font:16px system-ui,-apple-system,sans-serif;min-height:100vh;padding:18px;overflow-x:hidden;position:relative}
+main{max-width:680px;margin:auto;position:relative;z-index:1}
+.brand{text-align:center;font-size:clamp(25px,6vw,40px);font-weight:1000;color:var(--gold);margin:12px 0 4px;text-shadow:0 3px 0 #9c243b,0 0 22px #ffe27a66;letter-spacing:.5px}
+.sub{text-align:center;color:#d9f4ff;margin-bottom:22px;font-weight:700}
+.panel{background:linear-gradient(155deg,#153b55ee,#0c2639f5);border:1px solid #6cc9ed55;border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 12px 28px #0005,inset 0 1px 0 #ffffff12;backdrop-filter:blur(6px)}
+input,button{font:inherit;border-radius:14px;padding:13px;border:1px solid #7ab8d355;width:100%;margin:6px 0;background:#081b2a;color:white}
+button{background:linear-gradient(135deg,#b81436,#ef4c58);border:0;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #710e25;transition:transform .12s,filter .12s}
+button:disabled{opacity:.45;box-shadow:none}button:not(:disabled):active{transform:translateY(2px);filter:brightness(1.12)}
+button.secondary{background:linear-gradient(135deg,#22516c,#367f9c)}
+button.gold{background:linear-gradient(135deg,#e8a820,#ffe77d);color:#30200a;box-shadow:0 4px 0 #9b6410}
 .hidden{display:none!important}
 .players{display:flex;flex-wrap:wrap;gap:8px}
-.pill{background:#30333e;padding:8px 12px;border-radius:30px}
+.pill{background:#1d4963;padding:8px 12px;border-radius:30px;border:1px solid #75c9e655}
 .question{font-size:clamp(22px,5vw,30px);font-weight:800;line-height:1.25;margin:12px 0 20px}
 .answers{display:grid;grid-template-columns:1fr;gap:10px}
-.answer{background:#292c36;text-align:left;border:1px solid #505361;padding:15px}
-.answer.chosen{outline:3px solid var(--gold)}
+.answer{background:linear-gradient(135deg,#16425e,#102b40);text-align:left;border:1px solid #6bb5d477;padding:15px;box-shadow:none}
+.answer.chosen{outline:3px solid var(--gold);background:linear-gradient(135deg,#6a4b11,#9c761b)}
 .meta{color:#c3c4ce}
 .big{font-size:24px;font-weight:900;color:var(--gold)}
-.notice{color:#f5d77a;min-height:24px}
+.notice{color:#ffe27a;min-height:24px;font-weight:700}
 .rank{display:flex;justify-content:space-between;border-bottom:1px solid #41434d;padding:10px 0}
 .tiny{font-size:12px;color:#a8aab5;line-height:1.4}
 .topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.explanation{border:1px solid #32b768;background:#202d25;border-radius:16px;padding:16px;margin-top:16px}
-.correct{color:#70d99a;font-size:20px;font-weight:900}
+.explanation{border:1px solid #32d889;background:linear-gradient(135deg,#123d32,#17352c);border-radius:16px;padding:16px;margin-top:16px}
+.correct{color:#70f0a8;font-size:20px;font-weight:900}
+.vote-meter{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#143f5a,#1b5674);border:1px solid #78d7ff77;border-radius:14px;padding:11px;margin:10px 0;color:#e4faff;font-weight:900;text-align:center}
+.vote-meter .vote-number{font-size:clamp(22px,5vw,30px);color:var(--gold)}
+.snow{position:fixed;top:-35px;z-index:0;pointer-events:none;color:#e9fbff;text-shadow:0 0 9px #bdefff;animation:snowfall linear infinite;opacity:.75}
+@keyframes snowfall{to{transform:translateY(110vh) rotate(360deg)}}
+.decor{font-size:clamp(22px,5vw,34px);text-align:center;letter-spacing:5px;margin:5px 0 12px}
+.mascot{font-size:14px;color:#d9f4ff;text-align:center;margin:0 0 12px;opacity:.92}
 </style>
 </head>
 <body>
 <main>
-<div class="brand">🎄 НОВОГОДНИЙ ЗАМЕС 🎉</div>
+<div class="decor">🎁 ✨ 🎄 ❄️ 🎄 ✨ 🎁</div>
+<div class="brand">🎉 HAPPY NEW YEAR 🎉<br>🎄 НОВОГОДНИЙ ЗАМЕС 🎄</div>
 <div class="sub">Вечеринка • квиз 18+ • до 10 игроков</div>
+<div class="mascot">🐻‍❄️🥤 Полярный мишка на новогоднем дежурстве 🥤🐻‍❄️</div>
 <section id="join" class="panel">
 <h2>Врываемся в игру</h2><p class="meta">Введи свой ник. Первый участник станет организатором 👑</p>
 <input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
@@ -52,7 +60,7 @@ button.gold{background:linear-gradient(135deg,#b77b13,#f5c64c);color:#211708}
 </section>
 <section id="game" class="panel hidden">
 <div class="topline"><span id="qnum" class="pill">Вопрос 1</span><span id="score" class="pill">Очки: 0</span></div>
-<div id="question" class="question"></div><div id="answers" class="answers"></div><p id="gameMsg" class="notice"></p>
+<div id="question" class="question"></div><div id="hostVotes" class="vote-meter hidden">🗳️ Проголосовало: <span id="voteCount" class="vote-number">0</span>/<span id="voteTotal">0</span></div><div id="answers" class="answers"></div><p id="gameMsg" class="notice"></p>
 <div id="explanation" class="explanation hidden"><h2>🎯 Правильный ответ!</h2><div id="correctAnswer" class="correct"></div><p id="explanationText" class="meta"></p></div>
 <button id="nextBtn" class="gold hidden">Показать правильный ответ 🎯</button>
 </section>
@@ -143,6 +151,8 @@ function render(){
  if(started&&!finished&&QUESTIONS[questionIndex]){
   const q=QUESTIONS[questionIndex],revealed=room?.answer_revealed===true,me=players.find(p=>p.id===playerId);
   $("qnum").textContent=`Вопрос ${questionIndex+1}/${QUESTIONS.length}`;$("question").textContent=q.q;$("score").textContent="Очки: "+(me?.score||0);
+  const voted=players.filter(p=>p.answer_index!==null&&p.answer_index!==undefined).length;
+  show("hostVotes",isHost);$("voteCount").textContent=String(voted);$("voteTotal").textContent=String(players.length);
   $("answers").innerHTML=q.a.map((a,i)=>`<button class="answer ${me?.answer_index===i?"chosen":""}" ${(me?.answer_index!=null||revealed)?"disabled":""} data-i="${i}">${LETTERS[i]} ${esc(a)}</button>`).join("");
   document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
   message("gameMsg",revealed?"Правильный ответ раскрыт! Обсуждаем и ждём следующего вопроса.":me?.answer_index!=null?"Ответ принят! Ждём остальных.":"Выбери свой ответ!");
@@ -151,6 +161,7 @@ function render(){
   show("nextBtn",isHost);
   $("nextBtn").textContent=revealed?(questionIndex===QUESTIONS.length-1?"Показать результаты 🏆":"Следующий вопрос ⏭"):"Показать правильный ответ 🎯";
  }
+ if(!started||finished)show("hostVotes",false);
  if(finished){
   const sorted=[...players].sort((a,b)=>b.score-a.score);
   $("ranking").innerHTML=sorted.map((p,i)=>`<div class="rank"><span>${i+1}. ${esc(p.nickname)} ${i===0?"👑":""}</span><b>${p.score} очков</b></div>`).join("");
@@ -217,6 +228,8 @@ function subscribe(){
  .subscribe();
 }
 $("joinBtn").onclick=join;$("startBtn").onclick=start;$("nextBtn").onclick=next;$("againBtn").onclick=again;$("exitBtn").onclick=exitGame;
+// Decorative falling snow, purely visual.
+(function addSnow(){const flakes=["❄","❅","✦","❄"];for(let i=0;i<24;i++){const f=document.createElement("span");f.className="snow";f.textContent=flakes[i%flakes.length];f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*16)+"px";f.style.animationDuration=(9+Math.random()*15)+"s";f.style.animationDelay=(-Math.random()*20)+"s";document.body.appendChild(f)}})();
 if(configured()){
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
  db.from("game_rooms").select("*").eq("id",ROOM_ID).single().then(({data,error})=>{if(error)message("joinMsg","Ошибка Supabase: "+error.message);else if(data){if(playerId){$("nick").value=nick;}refresh();subscribe();}});
