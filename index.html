@@ -57,7 +57,7 @@ button.gold{background:linear-gradient(135deg,#b77b13,#f5c64c);color:#211708}
 <button id="nextBtn" class="gold hidden">Показать правильный ответ 🎯</button>
 </section>
 <section id="results" class="panel hidden"><h2>🏆 Итоги замеса</h2><div id="ranking"></div><button id="againBtn" class="secondary hidden">Сыграть ещё раз</button></section>
-<section id="exitPanel" class="panel hidden"><button id="exitBtn" class="secondary">Завершить игру и выйти 🏠</button></section>
+<section id="exitPanel" class="panel hidden"><button id="exitBtn" class="secondary">Завершить игру и сбросить всех 🏠</button></section>
 <section class="tiny">Для организатора: держи вкладку открытой. Игра синхронизируется через Supabase.</section>
 </main>
 <script>
@@ -79,8 +79,9 @@ const QUESTIONS = [
 {q:"Кто первым говорит «ну что, по домам?»",a:["Самый бодрый","Самый уставший","Владелец квартиры","Человек с зарядкой 2%"],c:3,e:"Человек с зарядкой 2% обычно сильнее всех заинтересован в скором завершении вечера."},
 {q:"Идеальный финал новогодней игры?",a:["Победить красиво","Обнять всех","Сделать общее фото","Объявить реванш"],c:3,e:"Реванш — отличный способ продолжить веселье и дать проигравшим возможность отыграться."}
 ];
-let db, playerId=null, nick="", isHost=false, room=null, players=[];
-let questionIndex=-1, started=false, finished=false, channel=null, busy=false;
+let db, playerId=localStorage.getItem("nz_player")||null, nick=localStorage.getItem("nz_nick")||"", isHost=false, room=null, players=[];
+let questionIndex=-1, started=false, finished=false, channel=null, busy=false, heartbeatTimer=null, watchTimer=null;
+const GRACE_MS=5*60*1000;
 const $=id=>document.getElementById(id);
 function show(id,on=true){$(id).classList.toggle("hidden",!on)}
 function message(id,text){$(id).textContent=text}
@@ -91,20 +92,46 @@ async function refresh(){
  const {data:r,error}=await db.from("game_rooms").select("*").eq("id",ROOM_ID).single();
  if(error){console.error(error);message("joinMsg",error.message);return}
  room=r;
+ // Если организатор не обновлял heartbeat пять минут, очищаем комнату для всех.
+ if(r.organizer_id && r.organizer_last_seen && Date.now()-new Date(r.organizer_last_seen).getTime()>GRACE_MS){
+  await resetRoomForEveryone("Организатор не вернулся за 5 минут. Игра сброшена.");return;
+ }
  if(r.organizer_id===null&&!r.started&&!r.finished&&r.current_question===-1){
   localStorage.removeItem("nz_player");localStorage.removeItem("nz_nick");
   playerId=null;nick="";isHost=false;players=[];questionIndex=-1;started=false;finished=false;
+  stopHeartbeat();
   $("nick").value="";
   show("join",true);show("lobby",false);show("game",false);show("results",false);show("exitPanel",false);
-  message("joinMsg","Организатор завершил игру. Можно войти снова!");
+  message("joinMsg","Игра сброшена. Можно войти снова!");
   return;
  }
  started=r.started;finished=r.finished;questionIndex=r.current_question;
  const {data:p,error:playerError}=await db.from("players").select("*").eq("room_id",ROOM_ID).order("joined_at");
  if(playerError){console.error(playerError);return}
  players=p||[];
- if(room.organizer_id===playerId)isHost=true;
+ isHost=!!playerId&&room.organizer_id===playerId;
+ if(isHost)startHeartbeat();else stopHeartbeat();
  render();
+}
+async function heartbeat(){
+ if(!isHost||!playerId)return;
+ const {error}=await db.from("game_rooms").update({organizer_last_seen:new Date().toISOString()}).eq("id",ROOM_ID).eq("organizer_id",playerId);
+ if(error)console.warn("Heartbeat error",error.message);
+}
+function startHeartbeat(){
+ if(heartbeatTimer)return;
+ heartbeat();heartbeatTimer=setInterval(heartbeat,15000);
+}
+function stopHeartbeat(){if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null}}
+async function resetRoomForEveryone(notice){
+ if(busy)return;busy=true;
+ const {error:deleteError}=await db.from("players").delete().eq("room_id",ROOM_ID);
+ if(deleteError){busy=false;console.error(deleteError);return}
+ const {error:roomError}=await db.from("game_rooms").update({organizer_id:null,organizer_last_seen:null,started:false,finished:false,current_question:-1,answer_revealed:false}).eq("id",ROOM_ID);
+ busy=false;if(roomError){console.error(roomError);return}
+ stopHeartbeat();localStorage.removeItem("nz_player");localStorage.removeItem("nz_nick");
+ playerId=null;nick="";isHost=false;room=null;players=[];questionIndex=-1;started=false;finished=false;
+ $("nick").value="";show("join",true);show("lobby",false);show("game",false);show("results",false);show("exitPanel",false);message("joinMsg",notice||"Игра завершена. Можно начать заново 🎄");
 }
 function render(){
  show("join",!playerId);show("lobby",!!playerId&&!started&&!finished);show("game",started&&!finished);show("results",finished);
@@ -134,11 +161,22 @@ async function join(){
  if(!configured()){message("joinMsg","Проверь настройки Supabase в коде.");return}
  nick=$("nick").value.trim();if(!nick){message("joinMsg","Введи ник!");return}if(nick.length>18)return;
  if(busy)return;busy=true;$("joinBtn").disabled=true;
+ // Организатор, возвращающийся в течение пяти минут, входит по сохранённому ID без создания новой записи.
+ const savedPlayer=localStorage.getItem("nz_player");
+ const {data:existingRoom,error:roomError}=await db.from("game_rooms").select("organizer_id,organizer_last_seen").eq("id",ROOM_ID).single();
+ if(roomError){busy=false;$("joinBtn").disabled=false;message("joinMsg",roomError.message);return}
+ if(savedPlayer&&existingRoom.organizer_id===savedPlayer&&existingRoom.organizer_last_seen&&Date.now()-new Date(existingRoom.organizer_last_seen).getTime()<=GRACE_MS){
+  playerId=savedPlayer;isHost=true;localStorage.setItem("nz_nick",nick);
+  const {error:updateError}=await db.from("players").update({nickname:nick}).eq("id",playerId).eq("room_id",ROOM_ID);
+  busy=false;$("joinBtn").disabled=false;if(updateError){message("joinMsg",updateError.message);return}
+  await refresh();subscribe();return;
+ }
  const {data,error}=await db.rpc("join_party",{p_room_id:ROOM_ID,p_nickname:nick});
  busy=false;$("joinBtn").disabled=false;
  if(error){message("joinMsg",error.message);return}
  playerId=data.player_id;isHost=data.is_host;
  localStorage.setItem("nz_player",playerId);localStorage.setItem("nz_nick",nick);
+ if(isHost){const {error:hbError}=await db.from("game_rooms").update({organizer_last_seen:new Date().toISOString()}).eq("id",ROOM_ID).eq("organizer_id",playerId);if(hbError){message("joinMsg","Не удалось включить контроль присутствия организатора: "+hbError.message);return}}
  await refresh();subscribe();
 }
 async function answer(i){
@@ -168,20 +206,8 @@ async function again(){
 }
 async function exitGame(){
  if(!isHost||busy)return;
- if(!confirm("Завершить игру для всех участников и вернуть их на главную?"))return;
- busy=true;
- // Сначала удаляем всех участников текущей комнаты.
- const {error:deleteError}=await db.from("players").delete().eq("room_id",ROOM_ID);
- if(deleteError){busy=false;alert("Не удалось очистить список игроков. Проверьте DELETE-политику в Supabase: "+deleteError.message);return}
- // Затем сбрасываем комнату, чтобы все подключённые устройства вернулись на экран входа.
- const {error:roomError}=await db.from("game_rooms").update({organizer_id:null,started:false,finished:false,current_question:-1,answer_revealed:false}).eq("id",ROOM_ID);
- busy=false;
- if(roomError){alert("Игроки удалены, но не удалось сбросить комнату: "+roomError.message);return}
- localStorage.removeItem("nz_player");localStorage.removeItem("nz_nick");
- playerId=null;nick="";isHost=false;room=null;players=[];questionIndex=-1;started=false;finished=false;
- if(channel){await db.removeChannel(channel);channel=null}
- $("nick").value="";show("join",true);show("lobby",false);show("game",false);show("results",false);show("exitPanel",false);
- message("joinMsg","Игра завершена! Можно начать заново 🎄");
+ if(!confirm("Завершить игру для всех участников? Все вернутся на главный экран, и игра начнётся заново."))return;
+ await resetRoomForEveryone("Администратор завершил игру. Можно начать заново 🎄");
 }
 function subscribe(){
  if(channel)db.removeChannel(channel);
@@ -193,8 +219,11 @@ function subscribe(){
 $("joinBtn").onclick=join;$("startBtn").onclick=start;$("nextBtn").onclick=next;$("againBtn").onclick=again;$("exitBtn").onclick=exitGame;
 if(configured()){
  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- db.from("game_rooms").select("*").eq("id",ROOM_ID).single().then(({data,error})=>{if(error)message("joinMsg","Ошибка Supabase: "+error.message);else if(data)refresh()});
+ db.from("game_rooms").select("*").eq("id",ROOM_ID).single().then(({data,error})=>{if(error)message("joinMsg","Ошибка Supabase: "+error.message);else if(data){if(playerId){$("nick").value=nick;}refresh();subscribe();}});
+ // Клиенты проверяют срок отсутствия организатора примерно каждые 15 секунд.
+ watchTimer=setInterval(()=>{if(!busy)refresh()},15000);
 }
+window.addEventListener("pagehide",()=>stopHeartbeat());
 </script>
 </body>
 </html>
