@@ -170,11 +170,13 @@ async function exitGame(){
  if(!isHost||busy)return;
  if(!confirm("Завершить игру для всех участников и вернуть их на главную?"))return;
  busy=true;
- const {error:roomError}=await db.from("game_rooms").update({organizer_id:null,started:false,finished:false,current_question:-1,answer_revealed:false}).eq("id",ROOM_ID);
- if(roomError){busy=false;alert("Ошибка сброса комнаты: "+roomError.message);return}
+ // Сначала удаляем всех участников текущей комнаты.
  const {error:deleteError}=await db.from("players").delete().eq("room_id",ROOM_ID);
+ if(deleteError){busy=false;alert("Не удалось очистить список игроков. Проверьте DELETE-политику в Supabase: "+deleteError.message);return}
+ // Затем сбрасываем комнату, чтобы все подключённые устройства вернулись на экран входа.
+ const {error:roomError}=await db.from("game_rooms").update({organizer_id:null,started:false,finished:false,current_question:-1,answer_revealed:false}).eq("id",ROOM_ID);
  busy=false;
- if(deleteError){alert("Комната сброшена, но список игроков не очищен: "+deleteError.message);return}
+ if(roomError){alert("Игроки удалены, но не удалось сбросить комнату: "+roomError.message);return}
  localStorage.removeItem("nz_player");localStorage.removeItem("nz_nick");
  playerId=null;nick="";isHost=false;room=null;players=[];questionIndex=-1;started=false;finished=false;
  if(channel){await db.removeChannel(channel);channel=null}
